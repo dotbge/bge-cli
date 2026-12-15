@@ -3,8 +3,13 @@
 **Encrypt files and folders with someone's key or a password.**
 An open `.bge` format — RSA-4096 + AES-256-GCM, no servers, no lock-in.
 
-`bge` is the command-line companion to the [DotBGE](https://dotbge.com) apps for macOS and
-iOS. Same files, same keys, same open format — now in your terminal and your scripts.
+`bge` is the command-line companion to the **[DotBGE](https://dotbge.app)** apps for
+[macOS](https://dotbge.app/macos), [iPhone & iPad](https://apps.apple.com/app/id6767758765),
+and [Android](https://play.google.com/store/apps/details?id=com.dotbge.android).
+Same files, same `.bgekey` identity cards, same open [`.bge` format](https://dotbge.com) —
+now in your terminal, scripts, and AI coding agents.
+
+**Docs & guides:** [dotbge.app/cli](https://dotbge.app/cli) · [AI agent setup](https://dotbge.app/agents) · [Format spec](https://dotbge.com)
 
 ## Install (macOS)
 
@@ -81,7 +86,8 @@ Run `bge -h`, or `bge <command> -h`, for every option. `enc` / `dec` are aliases
 - **Encrypt by name** — save contacts and your own identities (`bge contact` / `bge identity`,
   public keys only, in `~/.bge`) and encrypt with `-r <name>`, or bare for yourself.
 - **Interops with the apps** — `.bge` files and `.bgekey` identity cards round-trip with the
-  DotBGE apps for macOS & iOS.
+  DotBGE apps for [macOS](https://dotbge.app/macos), [iPhone & iPad](https://apps.apple.com/app/id6767758765),
+  and [Android](https://play.google.com/store/apps/details?id=com.dotbge.android).
 - **Built for scripts** — stdin/stdout piping (`-`), `--password-stdin`, and distinct
   [`sysexits`](https://man.openbsd.org/sysexits.3) exit codes.
 
@@ -102,20 +108,28 @@ mkdir -p .claude/skills && cp -r skills/bge-encryption .claude/skills/
 ```
 
 Then just ask, e.g. *"encrypt report.pdf for Alice"* — the skill loads on its own. It assumes
-`bge` is already on your `PATH` (install it first, above).
+`bge` is already on your `PATH` (install it first, above). See
+[**dotbge.app/agents**](https://dotbge.app/agents) for full scenarios and safety guardrails.
 
 ## The format is open
 
 `bge` writes the open **BGE v3** format — documented, with test vectors, at
-[**dotbge/bge-format**](https://github.com/dotbge/bge-format). No proprietary container, no
-server, nothing to lock you in.
+[**dotbge/bge-format**](https://github.com/dotbge/bge-format) and
+[**dotbge.com**](https://dotbge.com). No proprietary container, no server, nothing to lock
+you in.
+
+Looking for native desktop or mobile apps? Download **DotBGE** on the
+[**App Store**](https://apps.apple.com/app/id6767758765) (Mac, iPhone & iPad Universal Purchase)
+or [**Google Play**](https://play.google.com/store/apps/details?id=com.dotbge.android) (Android) —
+learn more at [**dotbge.app**](https://dotbge.app).
 
 ## Verify a download
 
 ```bash
-shasum -a 256 -c SHA256SUMS
+shasum -a 256 -c SHA256SUMS          # macOS
+sha256sum -c SHA256SUMS-linux        # Linux
 ```
 
 ---
 
-© DotBGE · [dotbge.com](https://dotbge.com)
+© DotBGE · Apps: [dotbge.app](https://dotbge.app) · Format spec: [dotbge.com](https://dotbge.com)
