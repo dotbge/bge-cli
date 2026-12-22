@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotbge.app/schemas/bge/v1/doctor.schema.json",
+  "title": "bge doctor --json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "ok", "command", "result"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "ok": { "const": true },
+    "command": { "const": "doctor" },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "cliVersion",
+        "jsonSchemaVersion",
+        "platform",
+        "interactiveTTY",
+        "store",
+        "skills",
+        "warnings",
+        "nextSteps"
+      ],
+      "properties": {
+        "status": { "enum": ["healthy", "needs_setup", "issues_found"] },
+        "cliVersion": { "type": "string", "minLength": 1 },
+        "jsonSchemaVersion": { "type": "integer", "minimum": 1 },
+        "platform": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["os", "arch"],
+          "properties": {
+            "os": { "enum": ["macos", "linux", "unknown"] },
+            "arch": { "enum": ["arm64", "x86_64", "unknown"] }
+          }
+        },
+        "interactiveTTY": { "type": "boolean" },
+        "store": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bgeHome",
+            "exists",
+            "writable",
+            "contactCount",
+            "invalidContactFileCount",
+            "duplicateContactNames",
+            "identityCount",
+            "invalidIdentityFileCount"
+          ],
+          "properties": {
+            "bgeHome": { "type": "string" },
+            "exists": { "type": "boolean" },
+            "writable": { "type": "boolean" },
+            "contactCount": { "type": "integer", "minimum": 0 },
+            "invalidContactFileCount": { "type": "integer", "minimum": 0 },
+            "duplicateContactNames": { "type": "array", "items": { "type": "string" } },
+            "identityCount": { "type": "integer", "minimum": 0 },
+            "invalidIdentityFileCount": { "type": "integer", "minimum": 0 },
+            "activeIdentity": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "keyId"],
+              "properties": {
+                "name": { "type": "string" },
+                "keyId": { "type": "string", "pattern": "^[0-9A-Fa-f]{16}$" }
+              }
+            }
+          }
+        },
+        "appGroup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "available", "hasIdentity", "contactCardCount"],
+          "properties": {
+            "path": { "type": "string" },
+            "available": { "type": "boolean" },
+            "hasIdentity": { "type": "boolean" },
+            "contactCardCount": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scope", "target", "path", "status"],
+            "properties": {
+              "scope": { "enum": ["user", "project"] },
+              "target": { "enum": ["claude", "agents"] },
+              "path": { "type": "string" },
+              "status": { "enum": ["up_to_date", "outdated", "not_installed"] }
+            }
+          }
+        },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "nextSteps": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

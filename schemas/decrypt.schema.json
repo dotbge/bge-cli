@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotbge.app/schemas/bge/v1/decrypt.schema.json",
+  "title": "bge decrypt --json",
+  "type": "object",
+  "required": ["schemaVersion", "ok", "command", "result"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "ok": { "type": "boolean" },
+    "command": { "const": "decrypt" },
+    "exitCode": { "type": "integer", "minimum": 1 },
+    "error": { "type": "string" },
+    "message": { "type": "string" },
+    "result": {
+      "oneOf": [
+        {
+          "title": "Single File / Archive Decrypt Result",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dryRun", "kind", "mode", "input", "output"],
+          "properties": {
+            "dryRun": { "type": "boolean" },
+            "kind": { "enum": ["file", "archive"] },
+            "mode": { "enum": ["rsa", "password"] },
+            "input": { "type": "string" },
+            "output": { "type": "string" },
+            "originalFilename": { "type": "string" },
+            "extractedFiles": { "type": "integer", "minimum": 0 },
+            "bytesOut": { "type": "integer", "minimum": 0 },
+            "wouldOverwrite": { "type": "boolean" }
+          }
+        },
+        {
+          "title": "Structured Folder Decrypt Result",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dryRun",
+            "kind",
+            "mode",
+            "input",
+            "output",
+            "decryptedCount",
+            "skippedCount",
+            "failedCount",
+            "failed"
+          ],
+          "properties": {
+            "dryRun": { "type": "boolean" },
+            "kind": { "const": "folder" },
+            "mode": { "enum": ["rsa", "password"] },
+            "input": { "type": "string" },
+            "output": { "type": "string" },
+            "decryptedCount": { "type": "integer", "minimum": 0 },
+            "skippedCount": { "type": "integer", "minimum": 0 },
+            "failedCount": { "type": "integer", "minimum": 0 },
+            "failed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "exitCode", "error", "message"],
+                "properties": {
+                  "path": { "type": "string" },
+                  "exitCode": { "type": "integer" },
+                  "error": { "type": "string" },
+                  "message": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

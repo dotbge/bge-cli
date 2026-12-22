@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotbge.app/schemas/bge/v1/capabilities.schema.json",
+  "title": "bge capabilities --json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "ok", "command", "result"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "ok": { "const": true },
+    "command": { "const": "capabilities" },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cliVersion",
+        "jsonSchemaVersion",
+        "formatVersion",
+        "platform",
+        "commands",
+        "encryptionModes",
+        "passwordSources",
+        "recipientSelectors",
+        "verificationLevels",
+        "features",
+        "limits",
+        "unsupported"
+      ],
+      "properties": {
+        "cliVersion": { "type": "string", "minLength": 1 },
+        "jsonSchemaVersion": { "type": "integer", "minimum": 1 },
+        "formatVersion": { "const": 3 },
+        "platform": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["os", "arch"],
+          "properties": {
+            "os": { "enum": ["macos", "linux", "unknown"] },
+            "arch": { "enum": ["arm64", "x86_64", "unknown"] }
+          }
+        },
+        "commands": { "type": "array", "items": { "type": "string" } },
+        "encryptionModes": { "type": "array", "items": { "type": "string" } },
+        "passwordSources": { "type": "array", "items": { "type": "string" } },
+        "recipientSelectors": { "type": "array", "items": { "type": "string" } },
+        "verificationLevels": { "type": "array", "items": { "enum": ["structure", "cryptographic"] } },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["maxStdinEncryptBytes", "inMemoryArchiveCapBytes", "stdoutDecryptCapBytes"],
+          "properties": {
+            "maxStdinEncryptBytes": { "type": "integer", "minimum": 1 },
+            "inMemoryArchiveCapBytes": { "type": "integer", "minimum": 1 },
+            "stdoutDecryptCapBytes": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "unsupported": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

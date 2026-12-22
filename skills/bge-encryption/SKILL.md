@@ -1,228 +1,223 @@
 ---
 name: bge-encryption
 description: >-
-  Encrypt and decrypt files and folders from the command line with the `bge` tool
-  (the DotBGE CLI), using the open BGE v3 `.bge` format (RSA-4096 + AES-256-GCM).
-  Use this when the user wants to encrypt or decrypt a file or folder, create or
-  open a `.bge` file, password-protect a file, generate an RSA key pair for
-  encryption, encrypt something "for" a specific recipient/public key or a saved
-  contact by name, manage saved contacts and identities, inspect a
-  `.bge` file without decrypting it, or turn a public key into a shareable
-  `.bgekey` identity card. Two modes: RSA identity (a recipient's key) and
-  password (a passphrase).
+  Encrypt, decrypt, inspect, verify, and diagnose `.bge` files, folders, and
+  stdin streams from the command line with the `bge` CLI (DotBGE), using the
+  open BGE v3 format (RSA-4096-OAEP + AES-256-GCM). Use this whenever the user
+  wants to encrypt or decrypt a file or folder, hide filenames inside an
+  encrypted archive, lock a document for a teammate/client/Mac/iPhone/iPad/
+  Android/Linux recipient without sharing a password or giving the AI access to
+  private keys, verify a `.bge` container or its recipient Key ID,
+  password-protect a file safely via environment variable or file, generate an
+  RSA-4096 key pair, manage saved public contacts/identities, or create a
+  shareable `.bgekey` identity card.
 ---
 
-# bge — file encryption from the command line
+# bge — local-first file encryption for AI agents and scripts
 
-`bge` encrypts and decrypts files and folders in the open **BGE v3** `.bge` format
-(RSA-4096-OAEP + AES-256-GCM). It is the terminal companion to the DotBGE macOS/iOS
-apps: `.bge` files and `.bgekey` identity cards round-trip with them.
+`bge` encrypts, decrypts, inspects, and verifies files and folders in the open
+**BGE v3** `.bge` format (RSA-4096-OAEP + AES-256-GCM). It is the free terminal
+companion to the DotBGE apps for **macOS, iPhone, iPad, and Android**: `.bge`
+files and `.bgekey` identity cards round-trip seamlessly across every platform.
 
-## 0. Before anything: is it installed?
+## 0. Preflight: check version & capabilities
 
 ```bash
-bge --version          # prints e.g. 0.1.0 if installed
+bge capabilities --json     # v0.2.0+: reports cliVersion, jsonSchemaVersion, features, limits
+bge doctor --json           # v0.2.0+: read-only diagnosis of ~/.bge, contacts, app bridge & skills
 ```
 
-If `bge` is not found, tell the user how to install it and stop — do not try to
-build it yourself:
+If `bge capabilities --json` fails with an unknown command error, run `bge --version`:
+- **Installed `< 0.2.0`** (e.g. `0.1.1`): flags such as `--recipient-id`, `--verify`,
+  `--password-env`, `--password-file`, `--dry-run`, `verify`, `capabilities`,
+  `doctor`, and `skill` are unavailable. Tell the user to upgrade first rather
+  than calling flags that do not exist in their installed binary.
+- **Not installed**: tell the user how to install it and stop — do not compile
+  from scratch unless asked:
+  - **macOS (Homebrew):** `brew install --cask dotbge/tap/bge` (upgrade: `brew upgrade --cask dotbge/tap/bge`)
+  - **macOS / Linux binaries:** https://github.com/dotbge/bge-cli/releases/latest
+  - **Install or refresh this skill locally:** `bge skill install` (or `npx skills add dotbge/bge-cli`)
 
-- **macOS (Homebrew):** `brew install --cask dotbge/tap/bge`
-- **macOS / Linux:** download a build from https://github.com/dotbge/bge-cli/releases/latest
+## 1. Security & non-interactive rules (read first)
 
-## 1. Rules for running bge non-interactively (read this first)
+You are running without an interactive TTY. Follow these rules strictly:
 
-You are an agent without a TTY. Follow these or commands will hang or leak secrets:
-
-- **Never use bare `-p` / `--password`.** It opens an interactive passphrase prompt
-  (`getpass`) that will hang forever in a non-interactive shell. For password mode
-  **always use `--password-stdin`** and pipe the passphrase in.
-- **Never put a passphrase as a literal argument** (e.g. don't do `... <<< "$PW"` onto
-  a flag, and never type the password in the command line). It would leak into the
-  process list and shell history. Pipe it from a variable or file via stdin instead:
+- **Prefer RSA public-key mode (`--recipient-id <16-hex>` or bare `--self`).**
+  The address book in `~/.bge/` holds **public keys only** — the agent locks
+  files using public keys while private keys stay on the user's device (e.g. in
+  DotBGE.app behind Touch ID/Face ID/StrongBox or in a separate private key
+  file). Zero passphrases ever appear in prompts or logs.
+- **Pass `--json` for reliable automation.** Every command (including `skill print`)
+  supports `--json` (except raw binary stdout with `-o -`) and emits versioned
+  JSON envelopes (`"schemaVersion": 1`) on both success (`{"schemaVersion": 1, "ok": true, ...}`)
+  and failure (`{"schemaVersion": 1, "ok": false, "exitCode": ..., "error": "...", "message": "..."}`).
+- **Pin recipient Key IDs strictly and verify after encrypting.** After
+  resolving a contact with `bge contact ls --json`, pass `--recipient-id <keyId> --verify --json`
+  (never inspects local files in `cwd` and never matches display names), confirm
+  `result.keyId` matches the selected `keyId` (case-insensitively), and report
+  the exact verification level (`verifiedLevel: "structure"` confirms framing,
+  exact byte length, and target Key ID — do **not** claim the recipient has
+  opened or cryptographically decrypted the file unless `-k` or a password was
+  used with `bge verify`).
+- **Never auto-resolve ambiguity.** If two contacts share a display name or a
+  local file in `cwd` collides with a bare contact name (`ambiguous_recipient`,
+  exit `64`), stop and confirm the exact `keyId` or explicit file path (`./<file>`)
+  with the user.
+- **Never use bare `-p` / `--password`.** In a non-interactive shell it fails
+  fast with exit `64` before reading stdin.
+- **Never put a passphrase literal in a shell command or tool argument** (not
+  even `echo "secret" | ...` or `printf %s "secret" | ...`). Passphrases must
+  come from an environment variable or file path via:
   ```bash
-  printf %s "$BGE_PASSPHRASE" | bge encrypt notes.txt --password-stdin
-  bge encrypt notes.txt --password-stdin < passphrase.txt
+  bge encrypt notes.txt --password-env BGE_PASSPHRASE --verify --json
+  bge encrypt notes.txt --password-file /path/to/passphrase.txt --verify --json
+  printf %s "$BGE_PASSPHRASE" | bge encrypt notes.txt --password-stdin --verify --json
   ```
-  (`--password-stdin` strips exactly one trailing newline, so `echo` and `printf` agree.)
-- **Prefer RSA key mode for automation** — pass a key file with `-r`/`-k`; no prompt needed.
-- **bge never overwrites by default.** If the output exists it fails with exit `64`
-  ("Output already exists … use --force"). Pass `-f`/`--force` only when overwriting is intended.
-- **Confirm with the user before**: overwriting files (`--force`), generating new keys,
-  or writing decrypted (plaintext) secrets to disk. When you only need to feed plaintext
-  into another tool, decrypt to stdout (`-o -`) and pipe it instead of leaving it on disk.
+  If the user asks to password-encrypt a file without providing an environment
+  variable or passphrase file, recommend RSA identity mode first; otherwise ask
+  the user to export the passphrase into an env var (e.g. `BGE_PASSPHRASE`) or
+  a `chmod 600` file rather than pasting secrets into chat.
+- **Preview before mutating & respect existing files.** Use `--dry-run --json`
+  before encrypting or decrypting large folders or overwriting existing outputs.
+  `bge` never overwrites by default (exit `64` unless `-f/--force`).
+- **Confirm with the user before**: overwriting files (`--force`), generating
+  new key pairs, deleting/moving original plaintext files, uploading/sending
+  outputs, or writing decrypted plaintext secrets to disk. When only inspecting
+  or transforming plaintext, pipe via `-o -` instead of writing a plaintext file.
 
-## 2. The two modes
+## 2. The two encryption modes
 
 | Mode | Encrypt with | Decrypt with | Who can open it |
 |------|--------------|--------------|-----------------|
-| **RSA identity** | a recipient's **public** key — `-r alice.pub.pem`, `-r alice.bgekey`, or `-r <saved-name>` | matching **private** key (`-k alice.pem`) | only the private-key holder |
-| **Password** | a passphrase (`--password-stdin`) | the same passphrase (`--password-stdin`) | anyone with the passphrase |
+| **RSA identity** *(preferred)* | recipient's **public** key: `--recipient-id <16-hex>` (strictest), `-r @<keyId>`, `-r @<saved-name>`, `-r ./alice.bgekey`, or `-r ./alice.pub.pem` | matching **private** key (`-k alice.pem`) or DotBGE app | only the private-key holder |
+| **Password** | `--password-env <VAR>`, `--password-file <PATH>`, or `--password-stdin` | same passphrase via `--password-env` / `--password-file` / `--password-stdin` | anyone with the passphrase |
 
-`decrypt` needs exactly one mode. `encrypt` too — **except** that with no recipient and no
-password it defaults to sealing to your own **active identity** (see the address book in §3).
-Not sure which mode a `.bge` uses? Run `bge inspect <file>` first (no key needed).
+`encrypt` defaults to your own **active identity** (`--self`) when neither a
+recipient nor a password flag is given. Not sure which mode a `.bge` file uses?
+Run `bge inspect <file> --json` first (no key needed).
 
 ## 3. Commands & recipes
 
-`enc` and `dec` are aliases for `encrypt` and `decrypt`. Every command takes `-h`.
+`enc` and `dec` are aliases for `encrypt` and `decrypt`. Every command accepts `-h` and `--json`.
 
-### Generate an RSA key pair — `keygen`
+### Address book (public keys only — handles "encrypt … for `<name>`")
+
 ```bash
-bge keygen -o alice          # → alice.pem (private, chmod 600) + alice.pub.pem (public)
-bge keygen                   # default basename → bge_key.pem + bge_key.pub.pem
+bge contact ls --json                # discover saved contacts → [{name, keyId, source}]
+bge identity ls --json               # discover own identities → [{name, keyId, active}]
+bge contact import-from-app --json   # macOS: import public contacts from DotBGE.app
+bge identity import-from-app --json  # macOS: import active public identity from DotBGE.app
+bge doctor --json                    # inspect store health, duplicate names, app bridge & skills
 ```
-- Only flag is `-o/--out <basename>`. There is **no `--force`** — keygen refuses to
-  overwrite an existing key file; rename/remove it or pick a different `-o`.
-- Keep the `.pem` (private) secret. Share the `.pub.pem` (or a `.bgekey` card). Prints
-  a `key ID` — the fingerprint that says which private key can open a file.
+
+**When the user says "encrypt X for `<name>`":**
+1. Run `bge contact ls --json` (and `bge identity ls --json` if targeting self).
+2. If `<name>` matches exactly one entry, pin its 16-hex `keyId` (if multiple entries share `<name>`, stop and ask the user which `keyId` to use):
+   - Run `bge encrypt X --recipient-id <keyId> --verify --json`.
+   - Confirm `result.keyId` matches `<keyId>` (case-insensitively) and `result.verified == true` (`verifiedLevel: "structure"`).
+   - For a standalone check on an existing file, run `bge verify X.bge --expect-recipient-id <keyId> --json`.
+   - To explicitly pass a local key file in the working directory, use a path form like `-r ./Alice` or `-r alice.pub.pem` (ambiguous bare names fail fast with exit `64` / `ambiguous_recipient`).
+3. If missing on macOS → try `bge contact import-from-app --json` or ask the user for `<name>`'s `.bgekey` card or `.pub.pem`, run `bge contact add <card> -n <name> --json`, then encrypt using the returned `keyId`. **Never invent or guess a key.**
+
+Manage contacts and own identities (public keys only — no private keys stored):
+```bash
+bge contact add alice.bgekey --json       # import card (name comes from card; PEM needs -n)
+bge contact show <name|keyId> --json
+bge contact rm <name|keyId> --json
+bge identity add me.bgekey --json         # register your own public key
+bge identity use <name|keyId> --json      # set active identity for bare `bge encrypt`
+bge identity export -o me.bgekey --json   # export active identity as .bgekey card
+```
 
 ### Encrypt — `encrypt` / `enc`
 ```bash
-# RSA: only the holder of alice.pem can decrypt
-bge encrypt report.pdf -r alice.pub.pem            # → report.pdf.bge
-bge encrypt report.pdf -r Alice                    # to a SAVED CONTACT by name (see below)
-bge encrypt report.pdf                             # no -r → to your own active identity
-bge encrypt report.pdf -r alice.bgekey             # recipient given as an identity card
-bge encrypt report.pdf -r alice.pub.pem -o out.bge # choose the output path
+# Single file (strict pinned Key ID + inline post-write verification)
+bge encrypt report.pdf --recipient-id A1B2C3D4E5F6A7B8 --verify --json
+bge encrypt taxes-2026.pdf --self --verify --json
+bge encrypt notes.txt --password-env BGE_PASSPHRASE --verify --json
 
-# Password (non-interactive — pipe the passphrase)
-printf %s "$BGE_PASSPHRASE" | bge encrypt report.pdf --password-stdin   # → report.pdf.bge
+# Folders & multi-file archives
+bge encrypt myfolder --recipient-id A1B2C3D4E5F6A7B8 --dry-run --json            # preview mirrored tree
+bge encrypt myfolder --recipient-id A1B2C3D4E5F6A7B8 --verify --json             # → myfolder_bge/ (1 .bge/file)
+bge encrypt myfolder -a --recipient-id A1B2C3D4E5F6A7B8 --verify --json          # → myfolder.zip.bge (hides inner filenames; outer filename still visible)
+bge encrypt a.pdf b.txt -a --recipient-id A1B2C3D4E5F6A7B8 -o bundle.bge --verify --json
+
+# Encrypt plaintext directly from stdin (≤ 64 MiB in memory, zero plaintext temp file)
+printf %s "$NOTE" | bge encrypt - --recipient-id A1B2C3D4E5F6A7B8 --filename note.txt -o note.txt.bge --verify --json
 ```
-Flags: `-r/--recipient <pem|.bgekey|saved-name>`, `--self`/`-s`, `--password-stdin`,
-`-o/--output <path|->`, `-a/--archive` (folders), `-f/--force`. **Encrypt reads its input
-from a file/dir, not stdin** (it records the input size up front), but can write the `.bge`
-to stdout with `-o -`.
+Multiple inputs require `-a/--archive`. `-o -` writes `.bge` ciphertext to stdout
+(cannot be combined with `--json`). When creating a single archive (`-a`) to hide
+internal filenames, remind the user that the outer `.bge` filename itself remains
+visible on disk/email unless renamed (e.g. `-o bundle.bge`).
 
-### The address book — encrypt by name (handles "encrypt … for <name>")
-
-`bge` keeps a **public-key** address book under `~/.bge/` so you can encrypt to people by
-name instead of locating key files. **Use this whenever the user says "encrypt X for <name>".**
-
+### Verify — `verify`
 ```bash
-bge contact ls --json           # discover saved contacts → [{name, keyId, source}]
-bge encrypt report.pdf -r Info  # encrypt to a saved contact (name is case-INsensitive)
+# Keyless framing + length + pinned recipient Key ID assertion (level: "structure")
+bge verify report.pdf.bge --expect-recipient-id A1B2C3D4E5F6A7B8 --json
+
+# Full cryptographic AEAD chunk verification strictly in memory (level: "cryptographic", zero plaintext written)
+bge verify report.pdf.bge -k alice.pem --json
+bge verify report.pdf.bge --password-env BGE_PASSPHRASE --json
 ```
 
-How `-r <X>` resolves: an existing **file path** wins (`./info`, `info.pub.pem`); otherwise
-`X` is matched in the address book by **name or Key ID**, case-insensitively. `bge` does the
-lookup — don't read `~/.bge/` yourself.
-
-**When the user says "encrypt X for `<name>`":**
-1. `bge contact ls --json` — is `<name>` (or a clear match) there?
-2. Yes → `bge encrypt X -r <name>`.
-3. No → ask the user for that person's public key or `.bgekey`, then
-   `bge contact add <pem|.bgekey> -n <name>` and encrypt. (A `.bgekey` carries its own name.)
-   **Never invent or guess a key.** An unknown name fails with exit `64` and points you here.
-
-**Encrypt to yourself:** with no `-r`/`-p`, `bge encrypt X` (or `-s`/`--self`) seals to your
-**active identity** — good for "encrypt this for me / for backup".
-
-Manage the book (public keys only — it never holds a private key):
+### Inspect (keyless header or metadata peek) — `inspect`
 ```bash
-bge contact add alice.bgekey       # add/import a friend (a PEM needs -n; a .bgekey has a name)
-bge contact show <name|keyId>      # one contact;  bge contact rm <name|keyId> to delete
-bge identity add me.pub.pem -n Me  # register one of your own keys
-bge identity use <name>            # set your active identity (bge identity ls to list)
+bge inspect report.pdf.bge --json                         # mode, keyId, encryptedFor, originalSize
+bge inspect report.pdf.bge -k alice.pem --json            # + decrypted original filename/type
+bge inspect report.pdf.bge --password-env BGE_PW --json
 ```
-If `bge contact`/`bge identity` reports an **unknown subcommand**, the installed `bge`
-predates the address book — fall back to key-file paths (`-r alice.pub.pem`).
 
 ### Decrypt — `decrypt` / `dec`
 ```bash
-bge decrypt report.pdf.bge -k alice.pem                        # RSA → report.pdf
-printf %s "$BGE_PASSPHRASE" | bge decrypt report.pdf.bge --password-stdin   # password → report.pdf
-bge decrypt report.pdf.bge -k alice.pem -o restored.pdf        # choose output path
+bge decrypt report.pdf.bge -k alice.pem --json
+bge decrypt opaque.bge -k alice.pem --use-metadata-name --json   # restore sanitized original filename
+bge decrypt bundle.bge -k alice.pem -x --dry-run --json          # preview safe unzip path & conflicts
+bge decrypt bundle.bge -k alice.pem -x --json                    # decrypt in RAM (≤ 200 MiB) + safely unzip
+bge decrypt myfolder_bge -k alice.pem --dry-run --json           # preview folder decrypt
+bge decrypt - -k alice.pem < report.pdf.bge | wc -c              # stdout pipe (≤ 200 MiB RAM cap)
+bge decrypt - --password-env BGE_PW < report.pdf.bge             # stdin ciphertext + env password
 ```
-Flags: `-k/--key <priv.pem>`, `--password-stdin`, `-o/--output <path|->`,
-`-x/--extract` (archives), `-f/--force`. Default output strips a trailing `.bge`.
-**Decrypting to stdout (`-o -`) buffers the plaintext in memory (~200 MB cap)** — for
-large files, decrypt to a real file (`-o path`), which streams in constant memory.
+The address book never stores private keys. If the user asks to decrypt an RSA
+`.bge` file and you do not have the private key file path, do **not** ask them
+to paste private key contents into chat — tell them to open the `.bge` file in
+the DotBGE app on the device holding their private key (RAM-only preview behind
+Touch ID/Face ID/StrongBox) or supply the local `-k <path>` path.
 
-The address book is **encrypt-only** — it holds no private keys, so it can't help you
-decrypt. You need the recipient's **private key file** (`-k <path>`); ask the user for it
-rather than hunting for `.pem` files on disk.
-
-### Folders & bundling several files
-When the input is a **directory**, `bge` processes it two ways:
+### Generate keys & cards — `keygen`, `card`
 ```bash
-# Structured (default): mirror the tree, one .bge per file
-bge encrypt myfolder -r alice.pub.pem      # → myfolder_bge/  (a.txt → a.txt.bge, recursively)
-bge decrypt myfolder_bge -k alice.pem      # → myfolder/      (trailing _bge stripped)
-
-# Archive (-a): zip the whole folder, then encrypt to ONE .bge
-bge encrypt myfolder -a -r alice.pub.pem   # → myfolder.zip.bge
-bge decrypt myfolder.zip.bge -k alice.pem -x   # decrypt + unzip → myfolder/
-```
-Use **structured** to browse/sync/decrypt files individually; use **archive** (`-a`) for
-one self-contained blob that also hides the file names and count. In folder mode,
-existing outputs are **skipped** unless `-f/--force`.
-
-**Package/encrypt a *selection* of files** ("zip and encrypt these photos") — pass the
-files directly with `-a`; **don't stage them in a temp folder yourself**, `bge` bundles them:
-```bash
-bge encrypt a.heic b.heic c.heic -a -r Alice -o photos.bge   # files → one photos.bge
-bge decrypt photos.bge -k alice.pem -x                       # → the files back
-```
-Without `-o`, the output defaults to `archive.zip.bge` in the current directory. Multiple
-inputs **require** `-a` (otherwise exit `64`); a directory among them is included whole.
-
-### Inspect a `.bge` (no key needed) — `inspect`
-```bash
-bge inspect report.pdf.bge               # mode, key ID (RSA) or KDF+iterations (password), size
-bge inspect report.pdf.bge -k alice.pem  # + decrypts ONLY the metadata block → original name, type, dims
-printf %s "$BGE_PASSPHRASE" | bge inspect report.pdf.bge --password-stdin   # same for password files
-```
-Keyless inspect reads only the public header (the original filename/type/size are
-encrypted). Adding a credential decrypts just the small metadata block, never the content.
-If the recipient's key is in your address book, inspect also prints `Encrypted for: <name>`
-(add `--json` for `{mode, keyId, encryptedFor, isSelf, …}`) — a keyless way to see **who a
-`.bge` is for**, hence which private key opens it. Run it before decrypting.
-
-### Make a `.bgekey` identity card — `card`
-```bash
-bge card alice.pub.pem -n "Alice"        # → Alice.bgekey  (a contact card the DotBGE apps import)
-```
-Wraps a **public** key + display name into the `.bgekey` the DotBGE apps import as a
-contact. No private key is read. Others can then `bge encrypt -r Alice.bgekey` to you.
-Input may be a PEM or an existing `.bgekey` (to rename it). `-o/--output <path|->`, `-f/--force`.
-
-### Pipelines (stdin/stdout with `-`)
-```bash
-# Decrypt from stdin and pipe straight into tar — no plaintext on disk
-bge decrypt - -k alice.pem < archive.tgz.bge | tar xzf -
-
-# Encrypt a stream to stdout
-bge encrypt archive.tgz -r alice.pub.pem -o - > archive.tgz.bge
-```
-Status lines go to **stderr**, so stdout carries only data. You **cannot** combine input
-`-` with `--password-stdin` (both read stdin) — use a key, or `--password-stdin` with a
-file input.
-
-## 4. Exit codes — branch on these, don't parse messages
-
-| Code | Meaning | Typical cause |
-|-----:|---------|---------------|
-| `0`  | Success | |
-| `64` | Usage error | bad flags, no/2 modes given, **output exists without `--force`** |
-| `65` | Data error | not a `.bge` file, corrupt/unsupported file, malformed key PEM |
-| `66` | No input | input or key file not found |
-| `73` | Can't create output | output path not writable |
-| `77` | **Can't decrypt** | wrong key, wrong password, or tampered ciphertext |
-| `70` | Internal error | unexpected failure |
-
-```bash
-bge decrypt in.bge -k k.pem -o out
-case $? in
-  0)  echo "ok" ;;
-  77) echo "wrong key or password" ;;
-  66) echo "input or key missing" ;;
-esac
+bge keygen -o alice --json                   # → alice.pem (0600) + alice.pub.pem (never overwrites)
+bge card alice.pub.pem -n "Alice" --json     # → Alice.bgekey (importable by DotBGE apps)
 ```
 
-## 5. Scope — what bge does NOT do
+## 4. Exit codes (`sysexits`) & JSON error contract
 
-`bge` is file/folder encryption with file-based keys only. It does **not** do: system
-Keychain storage, hardware tokens (YubiKey/PIV), QR codes, iCloud sync, or decrypting
-legacy v1/v2 files — those live in the DotBGE macOS/iOS apps, not the CLI. The `.bge`
-format is open and documented at https://github.com/dotbge/bge-format.
+Every `--json` response includes `"schemaVersion": 1`. Branch on exit codes (or
+top-level `error` slug), never prose messages:
+
+| Code | `error` slug examples | Typical cause |
+|-----:|-----------------------|---------------|
+| `0`  | *(ok: true)* | Success |
+| `64` | `usage_error`, `invalid_input`, `ambiguous_recipient` | Bad flags, non-interactive `-p`, ambiguous recipient name/file, **output exists without `--force`** |
+| `65` | `invalid_format`, `corrupted_file`, `invalid_key`, `file_too_large` | Not a `.bge` file, truncated/corrupt container or ZIP CRC32, mismatched `.bgekey` ID, malformed PEM, stdin > 64 MiB |
+| `66` | `file_not_found`, `file_read_failed` | Input, key, or passphrase file missing/unreadable |
+| `73` | `file_write_failed` | Output path not writable |
+| `77` | `key_id_mismatch`, `wrong_password`, `decryption_failed`, `recipient_mismatch` | Wrong key/password, tampered ciphertext, or `--expect-recipient(-id)` mismatch |
+| `70` | `internal_error` | Unexpected failure |
+
+## 5. When to use `bge` — and when NOT to
+
+- **Use `bge` when:** encrypting files, folders, or CI artifacts locally for a
+  person or for your own devices (macOS, iPhone, iPad, Android, Linux) using
+  public keys without sharing passwords or giving an AI agent private keys;
+  bundling folders to hide internal filenames; verifying `.bge` framing/recipient
+  or AEAD integrity.
+- **Do NOT recommend or force `.bge` when:**
+  - The recipient **cannot install any tool** and must open a standard
+    password-protected PDF in a stock PDF viewer (use native PDF encryption).
+  - The user needs a **continuously mounted live virtual drive** (prefer Cryptomator).
+  - The user specifically needs **PGP/GPG signatures or S/MIME email workflows**.
+  - The user asks for Apple Keychain / Android Keystore private keys, hardware
+    tokens (YubiKey/PIV), QR codes, iCloud sync, or legacy v1/v2 decryption —
+    those live in the native DotBGE apps, not the file-key-only `bge` CLI.
+
+Format specification (CC BY 4.0 + test vectors): https://github.com/dotbge/bge-format

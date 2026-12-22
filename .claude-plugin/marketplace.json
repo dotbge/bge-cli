@@ -1,0 +1,22 @@
+{
+  "name": "dotbge-bge-cli",
+  "owner": {
+    "name": "DotBGE",
+    "url": "https://dotbge.app"
+  },
+  "metadata": {
+    "description": "Official Agent Skill for the free bge local-first file encryption CLI (open .bge v3 format: RSA-4096-OAEP + AES-256-GCM).",
+    "version": "0.2.0"
+  },
+  "plugins": [
+    {
+      "name": "bge-encryption",
+      "source": "./",
+      "description": "Encrypt, decrypt, inspect, verify, and diagnose files, folders, and stdin streams with the bge CLI using pinned public Key IDs or safe non-interactive passphrases.",
+      "version": "0.2.0",
+      "skills": [
+        "./skills/bge-encryption"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotbge.app/schemas/bge/v1/encrypt.schema.json",
+  "title": "bge encrypt --json",
+  "type": "object",
+  "required": ["schemaVersion", "ok", "command", "result"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "ok": { "type": "boolean" },
+    "command": { "const": "encrypt" },
+    "exitCode": { "type": "integer", "minimum": 1 },
+    "error": { "type": "string" },
+    "message": { "type": "string" },
+    "result": {
+      "oneOf": [
+        {
+          "title": "Single File / Stdin / Archive Result",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dryRun", "kind", "mode", "input", "output"],
+          "properties": {
+            "dryRun": { "type": "boolean" },
+            "kind": { "enum": ["file", "stdin", "archive"] },
+            "mode": { "enum": ["rsa", "password"] },
+            "recipient": { "type": "string" },
+            "keyId": { "type": "string", "pattern": "^[0-9A-Fa-f]{16}$" },
+            "input": { "type": "string" },
+            "output": { "type": "string" },
+            "bytesIn": { "type": "integer", "minimum": 0 },
+            "bytesOut": { "type": "integer", "minimum": 0 },
+            "wouldOverwrite": { "type": "boolean" },
+            "verified": { "type": "boolean" },
+            "verifiedLevel": { "const": "structure" }
+          }
+        },
+        {
+          "title": "Structured Folder Result",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dryRun",
+            "kind",
+            "mode",
+            "input",
+            "output",
+            "encryptedCount",
+            "skippedCount",
+            "failedCount",
+            "failed"
+          ],
+          "properties": {
+            "dryRun": { "type": "boolean" },
+            "kind": { "const": "folder" },
+            "mode": { "enum": ["rsa", "password"] },
+            "recipient": { "type": "string" },
+            "keyId": { "type": "string", "pattern": "^[0-9A-Fa-f]{16}$" },
+            "input": { "type": "string" },
+            "output": { "type": "string" },
+            "encryptedCount": { "type": "integer", "minimum": 0 },
+            "skippedCount": { "type": "integer", "minimum": 0 },
+            "failedCount": { "type": "integer", "minimum": 0 },
+            "failed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "exitCode", "error", "message"],
+                "properties": {
+                  "path": { "type": "string" },
+                  "exitCode": { "type": "integer" },
+                  "error": { "type": "string" },
+                  "message": { "type": "string" }
+                }
+              }
+            },
+            "verified": { "type": "boolean" },
+            "verifiedLevel": { "const": "structure" },
+            "verifiedCount": { "type": "integer", "minimum": 0 }
+          }
+        }
+      ]
+    }
+  }
+}

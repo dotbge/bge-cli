@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotbge.app/schemas/bge/v1/inspect.schema.json",
+  "title": "bge inspect --json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "ok", "command", "result"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "ok": { "const": true },
+    "command": { "const": "inspect" },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "mode", "originalSize", "chunkCount", "chunkSize"],
+      "properties": {
+        "format": { "const": 3 },
+        "mode": { "enum": ["rsa", "password"] },
+        "keyId": { "type": "string", "pattern": "^[0-9A-Fa-f]{16}$" },
+        "encryptedFor": { "type": "string" },
+        "isSelf": { "type": "boolean" },
+        "kdf": { "type": "string" },
+        "iterations": { "type": "integer", "minimum": 1 },
+        "originalSize": { "type": "integer", "minimum": 0 },
+        "chunkCount": { "type": "integer", "minimum": 0 },
+        "chunkSize": { "type": "integer", "minimum": 1 },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["filename", "contentType"],
+          "properties": {
+            "filename": { "type": "string" },
+            "contentType": { "type": "string" },
+            "fileSize": { "type": "integer", "minimum": 0 },
+            "width": { "type": "integer", "minimum": 0 },
+            "height": { "type": "integer", "minimum": 0 },
+            "duration": { "type": "number", "minimum": 0 },
+            "createdAt": { "type": "number" },
+            "modifiedAt": { "type": "number" },
+            "thumbnailBytes": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    }
+  }
+}

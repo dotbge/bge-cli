@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotbge.app/schemas/bge/v1/verify.schema.json",
+  "title": "bge verify --json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "ok", "command", "result"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "ok": { "const": true },
+    "command": { "const": "verify" },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verified",
+        "level",
+        "input",
+        "format",
+        "mode",
+        "originalSize",
+        "chunkCount",
+        "chunkSize",
+        "onDiskSize"
+      ],
+      "properties": {
+        "verified": { "const": true },
+        "level": { "enum": ["structure", "cryptographic"] },
+        "input": { "type": "string" },
+        "format": { "const": 3 },
+        "mode": { "enum": ["rsa", "password"] },
+        "keyId": { "type": "string", "pattern": "^[0-9A-Fa-f]{16}$" },
+        "encryptedFor": { "type": "string" },
+        "isSelf": { "type": "boolean" },
+        "expectedRecipient": { "type": "string" },
+        "recipientMatched": { "type": "boolean" },
+        "originalSize": { "type": "integer", "minimum": 0 },
+        "chunkCount": { "type": "integer", "minimum": 0 },
+        "chunkSize": { "type": "integer", "minimum": 1 },
+        "onDiskSize": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

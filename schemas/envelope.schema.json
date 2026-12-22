@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotbge.app/schemas/bge/v1/envelope.schema.json",
+  "title": "bge CLI JSON Envelope (schemaVersion 1)",
+  "description": "Top-level JSON output contract emitted by every `bge ... --json` command.",
+  "oneOf": [
+    {
+      "title": "Success Envelope",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "ok", "command", "result"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "ok": { "const": true },
+        "command": { "type": "string", "minLength": 1 },
+        "result": {}
+      }
+    },
+    {
+      "title": "Error / Partial-Failure Envelope",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "ok", "command", "exitCode", "error", "message"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "ok": { "const": false },
+        "command": { "type": "string", "minLength": 1 },
+        "exitCode": { "type": "integer", "minimum": 1, "maximum": 255 },
+        "error": { "type": "string", "minLength": 1 },
+        "message": { "type": "string" },
+        "result": {}
+      }
+    }
+  ]
+}

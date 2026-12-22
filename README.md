@@ -1,135 +1,112 @@
-# bge
+# bge — Local-First File Encryption CLI for AI Agents & Scripts
 
-**Encrypt files and folders with someone's key or a password.**
-An open `.bge` format — RSA-4096 + AES-256-GCM, no servers, no lock-in.
+**The agent locks. Only you unlock.**
 
-`bge` is the command-line companion to the **[DotBGE](https://dotbge.app)** apps for
-[macOS](https://dotbge.app/macos), [iPhone & iPad](https://apps.apple.com/app/id6767758765),
-and [Android](https://play.google.com/store/apps/details?id=com.dotbge.android).
-Same files, same `.bgekey` identity cards, same open [`.bge` format](https://dotbge.com) —
-now in your terminal, scripts, and AI coding agents.
+`bge` is the free macOS & Linux command-line companion to [**DotBGE**](https://dotbge.app) (macOS, iPhone, iPad, Android). It encrypts, decrypts, inspects, and verifies files, folders, and stdin streams in the open [**BGE v3 `.bge` format**](https://github.com/dotbge/bge-format) (`RSA-4096-OAEP + AES-256-GCM` or `PBKDF2-HMAC-SHA512 + AES-256-GCM`).
 
-**Docs & guides:** [dotbge.app/cli](https://dotbge.app/cli) · [AI agent setup](https://dotbge.app/agents) · [Format spec](https://dotbge.com)
+- **Public-key address book (`~/.bge/`) — zero private keys stored.** AI agents lock and verify files for you or your teammates using public `.bgekey` cards only, while your private key stays behind Touch ID / Face ID / StrongBox in the native DotBGE app (or in an external key file).
+- **Agent-native CLI contract (v0.2.0+).** Versioned JSON envelopes (`"schemaVersion": 1`), strict `--recipient-id <16-hex>`, inline `encrypt --verify`, `--dry-run`, `bge capabilities --json`, `bge doctor --json`, non-interactive TTY guards, and `sysexits(3)` exit codes.
+- **Cross-platform interoperability.** Encrypt on Linux or macOS CLI → open on macOS (RAM-only preview), iPhone, iPad, or Android with zero accounts and zero cloud servers.
 
-## Install (macOS)
+---
 
-**Homebrew** (recommended):
+## Install
 
+### 1. Install the `bge` CLI
+
+**macOS (Homebrew — signed & Apple-notarized Universal Binary):**
 ```bash
 brew install --cask dotbge/tap/bge
 ```
 
-Or download a signed, notarized build from [**Releases**](../../releases/latest):
-
-- **`bge-<version>.pkg`** — double-click to install `bge` (+ man page) into `/usr/local/bin`.
-- **`bge-<version>-macos-universal.zip`** — the standalone universal binary.
-
-Either way it's a universal binary (Apple Silicon **and** Intel), signed with an Apple
-Developer ID and notarized, so it runs without Gatekeeper warnings.
-
+**macOS & Linux (GitHub Releases — static Linux `x86_64` / `aarch64` tarballs, zero Swift runtime required):**
+Download from [GitHub Releases](https://github.com/dotbge/bge-cli/releases/latest) and verify against `SHA256SUMS`:
 ```bash
-bge --version
-man bge
+shasum -a 256 -c SHA256SUMS --ignore-missing
 ```
 
-## Install (Linux)
+### 2. Install the AI Agent Skill (`bge-encryption`)
 
-Download the tarball for your architecture from [**Releases**](../../releases/latest), then
-put `bge` on your `PATH`:
-
-```bash
-tar xzf bge-<version>-linux-x86_64.tar.gz          # or -aarch64
-sudo install bge-<version>-linux-x86_64/bge /usr/local/bin/bge
-bge --version
-```
-
-The Linux binary statically links the Swift runtime, so it runs on any recent glibc-based
-distro — **no Swift install required**. Verify with `sha256sum -c SHA256SUMS-linux`.
-
-## Quick start
+Works out of the box with **Claude Code**, **OpenAI Codex**, **Cursor**, **Windsurf**, **Gemini CLI**, **GitHub Copilot**, and any shell-capable agent — no `git clone` needed:
 
 ```bash
-# 1. Make an identity key pair
-bge keygen -o alice                        # → alice.pem (private) + alice.pub.pem
+# Option 1 — Open Agent Skills (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, Copilot):
+npx skills add dotbge/bge-cli
 
-# 2. Encrypt for someone — only their private key can open it
-bge encrypt report.pdf -r alice.pub.pem    # → report.pdf.bge
+# Option 2 — Built-in offline installer (bge 0.2+; writes ~/.claude/skills & ~/.agents/skills):
+bge skill install
 
-# 3. Decrypt with your private key
-bge decrypt report.pdf.bge -k alice.pem    # → report.pdf
+# Option 3 — Claude Code native plugin marketplace:
+claude plugin marketplace add dotbge/bge-cli
+claude plugin install bge-encryption@dotbge-bge-cli
 
-# Prefer a password? Skip the keys entirely
-bge encrypt report.pdf -p                  # prompts for a passphrase
-
-# Peek at a .bge without decrypting it (add -k/-p to reveal the original filename & type)
-bge inspect report.pdf.bge
-
-# Hand out your public key as a contact card the DotBGE apps import
-bge card alice.pub.pem -n "Alice"          # → Alice.bgekey
-
-# Save a contact and encrypt by name (address book lives in ~/.bge)
-bge contact add alice.pub.pem -n Alice     # then: bge encrypt report.pdf -r Alice
-
-# Bundle several files into one encrypted archive
-bge encrypt report.pdf notes.txt -a -r Alice -o bundle.bge
+# Option 4 — Direct curl (zero Node.js):
+mkdir -p ~/.claude/skills/bge-encryption && \
+  curl -fsSL https://dotbge.app/skill.md -o ~/.claude/skills/bge-encryption/SKILL.md
 ```
 
-Run `bge -h`, or `bge <command> -h`, for every option. `enc` / `dec` are aliases for
-`encrypt` / `decrypt`.
-
-## What it does
-
-- **Two ways to lock a file** — to a person (RSA-4096 identity) or a passphrase
-  (PBKDF2-SHA512). Either way, content is sealed with AES-256-GCM.
-- **Files _and_ folders** — a single file, a mirrored tree of `.bge` files, or one zipped
-  archive (`-a`) of a folder or a list of files.
-- **Encrypt by name** — save contacts and your own identities (`bge contact` / `bge identity`,
-  public keys only, in `~/.bge`) and encrypt with `-r <name>`, or bare for yourself.
-- **Interops with the apps** — `.bge` files and `.bgekey` identity cards round-trip with the
-  DotBGE apps for [macOS](https://dotbge.app/macos), [iPhone & iPad](https://apps.apple.com/app/id6767758765),
-  and [Android](https://play.google.com/store/apps/details?id=com.dotbge.android).
-- **Built for scripts** — stdin/stdout piping (`-`), `--password-stdin`, and distinct
-  [`sysexits`](https://man.openbsd.org/sysexits.3) exit codes.
-
-## Use with Claude Code / AI agents
-
-This repo ships a [Claude Code](https://claude.com/claude-code) **skill** in
-[`skills/bge-encryption/`](skills/bge-encryption/SKILL.md) that teaches an agent how to drive
-`bge` — the commands, RSA vs. password modes, the address book (encrypt by name / to self),
-multi-file archive, non-interactive usage (`--password-stdin`), and the `sysexits` exit codes.
-Install it so Claude can encrypt/decrypt for you:
-
-```bash
-# Personal (all projects):
-mkdir -p ~/.claude/skills && cp -r skills/bge-encryption ~/.claude/skills/
-
-# …or per-project (checked into a repo):
-mkdir -p .claude/skills && cp -r skills/bge-encryption .claude/skills/
-```
-
-Then just ask, e.g. *"encrypt report.pdf for Alice"* — the skill loads on its own. It assumes
-`bge` is already on your `PATH` (install it first, above). See
-[**dotbge.app/agents**](https://dotbge.app/agents) for full scenarios and safety guardrails.
-
-## The format is open
-
-`bge` writes the open **BGE v3** format — documented, with test vectors, at
-[**dotbge/bge-format**](https://github.com/dotbge/bge-format) and
-[**dotbge.com**](https://dotbge.com). No proprietary container, no server, nothing to lock
-you in.
-
-Looking for native desktop or mobile apps? Download **DotBGE** on the
-[**App Store**](https://apps.apple.com/app/id6767758765) (Mac, iPhone & iPad Universal Purchase)
-or [**Google Play**](https://play.google.com/store/apps/details?id=com.dotbge.android) (Android) —
-learn more at [**dotbge.app**](https://dotbge.app).
-
-## Verify a download
-
-```bash
-shasum -a 256 -c SHA256SUMS          # macOS
-sha256sum -c SHA256SUMS-linux        # Linux
-```
+Then ask your agent in plain language:
+> *"Encrypt `report.pdf` for Alice and verify the output."*
 
 ---
 
-© DotBGE · Apps: [dotbge.app](https://dotbge.app) · Format spec: [dotbge.com](https://dotbge.com)
+## Quick Examples
+
+```bash
+# 1. Discover CLI version, features, limits, and scope boundaries
+bge capabilities --json
+
+# 2. Run a read-only environment & address-book health check
+bge doctor --json
+
+# 3. Discover saved public contacts (or import from DotBGE.app on macOS)
+bge contact import-from-app --json
+bge contact ls --json
+
+# 4. Encrypt for a pinned contact Key ID + verify container framing & Key ID inline
+bge encrypt report.pdf --recipient-id A1B2C3D4E5F6A7B8 --verify --json
+
+# 5. Bundle a folder into one encrypted archive (hides internal filenames) with dry-run preview
+bge encrypt project/ -a --recipient-id A1B2C3D4E5F6A7B8 --dry-run --json
+bge encrypt project/ -a --recipient-id A1B2C3D4E5F6A7B8 -o project.zip.bge --verify --json
+
+# 6. Encrypt plaintext from stdin in memory (≤ 64 MiB, zero plaintext temp file)
+printf %s "$SECRET_NOTE" | bge encrypt - --recipient-id A1B2C3D4E5F6A7B8 --filename note.txt -o note.txt.bge --verify --json
+
+# 7. Non-interactive password mode (never bare -p, never secret literals in argv)
+bge encrypt notes.txt --password-env BGE_PASSPHRASE --verify --json
+
+# 8. Keyless verify or full in-memory AEAD verify (zero plaintext written)
+bge verify report.pdf.bge --expect-recipient-id A1B2C3D4E5F6A7B8 --json
+bge verify report.pdf.bge -k alice.pem --json
+
+# 9. Decrypt, restore sanitized metadata filename, or safely extract an archive in RAM (≤ 200 MiB)
+bge decrypt opaque.bge -k alice.pem --use-metadata-name --json
+bge decrypt project.zip.bge -k alice.pem -x --dry-run --json
+bge decrypt project.zip.bge -k alice.pem -x --json
+```
+
+More runnable scripts live in [`examples/`](examples/), and formal JSON Schemas for `--json` output live in [`schemas/`](schemas/).
+
+---
+
+## Open Format vs. Free Closed-Source CLI
+
+We keep the boundary explicit so security reviewers and developers know exactly what is open and what is closed:
+
+| Component | License & Status | Where |
+|---|---|---|
+| **`.bge` v3 Binary Format Spec & Conformance Vectors** | **Open (CC BY 4.0)** — anyone can independently verify or re-implement `.bge` | [`dotbge/bge-format`](https://github.com/dotbge/bge-format) · [dotbge.com](https://dotbge.com) |
+| **Agent Skill, Claude Plugin Manifests, JSON Schemas, Examples & Docs** | **Open (MIT)** — freely auditable and reusable | This repository (`skills/`, `.claude-plugin/`, `schemas/`, `examples/`, `docs/`) |
+| **`bge` CLI Prebuilt Binaries (macOS & Linux)** | **Free Closed-Source (Proprietary Freeware)** — free for personal & commercial use; signed & Apple-notarized on macOS + `SHA256SUMS` on GitHub Releases | [GitHub Releases](https://github.com/dotbge/bge-cli/releases) · [`dotbge/homebrew-tap`](https://github.com/dotbge/homebrew-tap) |
+| **DotBGE Native Apps (macOS, iPhone, iPad, Android)** | **Closed-Source Native Apps** — Keychain/StrongBox keys, RAM-only previews, Finder Quick Actions, biometric Vault | [dotbge.app](https://dotbge.app) |
+
+Read [`docs/TRUST_BOUNDARY.md`](docs/TRUST_BOUNDARY.md) and [`SECURITY.md`](SECURITY.md) for the full threat model, verification steps, and AI agent boundaries.
+
+---
+
+## License & Security
+
+- **License:** See [`LICENSE`](LICENSE) — free proprietary binaries for personal and commercial use; MIT license for open documentation, Agent Skill, plugin metadata, JSON schemas, and example scripts in this repository.
+- **Security & Vulnerability Reporting:** See [`SECURITY.md`](SECURITY.md) (`security@dotbge.app` or GitHub Private Vulnerability Reporting).
+- **Website & Native Apps:** [dotbge.app](https://dotbge.app) · [dotbge.app/agents](https://dotbge.app/agents) · [dotbge.app/cli](https://dotbge.app/cli) · [dotbge.app/security](https://dotbge.app/security)

@@ -1,0 +1,80 @@
+DotBGE CLI License
+
+Copyright (c) 2026 DotBGE (https://dotbge.app). All rights reserved.
+
+This repository distributes two distinct categories of materials under separate
+terms:
+
+===============================================================================
+PART 1 — PREBUILT `bge` CLI BINARIES (PROPRIETARY FREEWARE LICENSE)
+===============================================================================
+
+The prebuilt `bge` command-line executable binaries, installers, archives, and
+packages distributed via GitHub Releases, Homebrew (`dotbge/homebrew-tap`), or
+dotbge.app (collectively, the "Software") are proprietary, closed-source
+software provided free of charge.
+
+1. Grant of License
+   DotBGE grants you a non-exclusive, worldwide, royalty-free, revocable
+   license to download, install, and run unmodified copies of the Software for
+   personal, educational, internal business, CI/CD, and commercial use.
+
+2. Restrictions
+   You may NOT:
+   (a) reverse engineer, decompile, disassemble, or otherwise attempt to derive
+       the source code of the Software, except to the extent expressly permitted
+       by applicable mandatory law;
+   (b) modify, patch, or create derivative executables from the Software;
+   (c) redistribute modified versions of the Software, or sell, rent, lease, or
+       sublicense the Software as a standalone commercial product without prior
+       written permission from DotBGE;
+   (d) remove or alter any copyright, trademark, or proprietary notices.
+
+3. Ownership
+   All right, title, and interest in and to the Software and its underlying
+   source code remain exclusively with DotBGE.
+
+4. No Warranty & Limitation of Liability
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL
+   DOTBGE OR ITS AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY,
+   WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF,
+   OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+===============================================================================
+PART 2 — OPEN DISTRIBUTION MATERIALS (MIT LICENSE)
+===============================================================================
+
+The text-based integration, documentation, and schema files in this repository
+— specifically files under `skills/`, `.claude-plugin/`, `schemas/`, `examples/`,
+`docs/`, `README.md`, `SECURITY.md`, and `CHANGELOG.md` — are licensed under
+the MIT License so AI agent platforms, registries, and developers may freely
+inspect, copy, embed, and adapt them:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of these open distribution materials and associated documentation files (the
+"Materials"), to deal in the Materials without restriction, including without
+limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Materials, and to permit persons to whom
+the Materials are furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Materials.
+
+THE MATERIALS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE MATERIALS OR THE USE OR OTHER DEALINGS IN THE
+MATERIALS.
+
+===============================================================================
+PART 3 — OPEN `.bge` FORMAT SPECIFICATION
+===============================================================================
+
+The BGE v3 `.bge` binary file format specification and conformance test vectors
+are published separately at https://github.com/dotbge/bge-format under the
+Creative Commons Attribution 4.0 International (CC BY 4.0) license.
