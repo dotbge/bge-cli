@@ -1,0 +1,5 @@
+{
+  "name": "bge-encryption",
+  "version": "0.2.1",
+  "description": "Local-first file and folder encryption with the bge CLI (open .bge v3 format: RSA-4096-OAEP + AES-256-GCM). Lock files using public keys only — zero private keys needed."
+}

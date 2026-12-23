@@ -40,7 +40,10 @@ bge skill install
 claude plugin marketplace add dotbge/bge-cli
 claude plugin install bge-encryption@dotbge-bge-cli
 
-# Option 4 — Direct curl (zero Node.js):
+# Option 4 — Gemini CLI native extension:
+gemini extensions install https://github.com/dotbge/bge-cli
+
+# Option 5 — Direct curl (zero Node.js):
 mkdir -p ~/.claude/skills/bge-encryption && \
   curl -fsSL https://dotbge.app/skill.md -o ~/.claude/skills/bge-encryption/SKILL.md
 ```
