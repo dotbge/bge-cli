@@ -59,12 +59,15 @@ bge capabilities --json
 # 2. Run a read-only environment & address-book health check
 bge doctor --json
 
-# 3. Discover saved public contacts (or import from DotBGE.app on macOS)
-bge contact import-from-app --json
+# 3. Connect DotBGE.app automatic public-key sync (macOS, zero Full Disk Access) and list contacts
+bge app connect
 bge contact ls --json
 
 # 4. Encrypt for a pinned contact Key ID + verify container framing & Key ID inline
 bge encrypt report.pdf --recipient-id A1B2C3D4E5F6A7B8 --verify --json
+
+# 5. Open an encrypted .bge file in DotBGE.app for RAM-only preview behind Touch ID (macOS)
+bge open report.pdf.bge
 
 # 5. Bundle a folder into one encrypted archive (hides internal filenames) with dry-run preview
 bge encrypt project/ -a --recipient-id A1B2C3D4E5F6A7B8 --dry-run --json

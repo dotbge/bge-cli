@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotbge.app/schemas/bge/v1/app.schema.json",
+  "title": "bge app status|connect --json",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "ok", "command", "result"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "ok": { "const": true },
+        "command": { "const": "app status" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "connected",
+            "storePath",
+            "manifestPath",
+            "managedIdentityCount",
+            "managedContactCount",
+            "dotBGEAppInstalled",
+            "nextSteps"
+          ],
+          "properties": {
+            "connected": { "type": "boolean" },
+            "storePath": { "type": "string" },
+            "manifestPath": { "type": "string" },
+            "managedBy": { "type": "string" },
+            "appVersion": { "type": "string" },
+            "syncedAt": { "type": "string" },
+            "activeIdentityUid": { "type": "string", "pattern": "^[0-9A-Fa-f]{16}$" },
+            "managedIdentityCount": { "type": "integer", "minimum": 0 },
+            "managedContactCount": { "type": "integer", "minimum": 0 },
+            "dotBGEAppInstalled": { "type": "boolean" },
+            "appGroupAvailable": { "type": "boolean" },
+            "appGroupReadable": { "type": "boolean" },
+            "appGroupPermissionRequired": { "type": "boolean" },
+            "nextSteps": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "ok", "command", "result"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "ok": { "const": true },
+        "command": { "const": "app connect" },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "url",
+            "storePath",
+            "alreadyConnected",
+            "dotBGEAppInstalled",
+            "launched",
+            "dryRun"
+          ],
+          "properties": {
+            "action": { "const": "open_url" },
+            "url": { "const": "bge://cli-setup" },
+            "storePath": { "type": "string" },
+            "alreadyConnected": { "type": "boolean" },
+            "dotBGEAppInstalled": { "type": "boolean" },
+            "launched": { "type": "boolean" },
+            "dryRun": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  ]
+}

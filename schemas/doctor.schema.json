@@ -19,6 +19,7 @@
         "platform",
         "interactiveTTY",
         "store",
+        "appBridge",
         "skills",
         "warnings",
         "nextSteps"
@@ -70,13 +71,35 @@
             }
           }
         },
+        "appBridge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "connected",
+            "manifestPath",
+            "managedIdentityCount",
+            "managedContactCount"
+          ],
+          "properties": {
+            "connected": { "type": "boolean" },
+            "manifestPath": { "type": "string" },
+            "managedBy": { "type": "string" },
+            "appVersion": { "type": "string" },
+            "syncedAt": { "type": "string" },
+            "activeIdentityUid": { "type": "string", "pattern": "^[0-9A-Fa-f]{16}$" },
+            "managedIdentityCount": { "type": "integer", "minimum": 0 },
+            "managedContactCount": { "type": "integer", "minimum": 0 }
+          }
+        },
         "appGroup": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["path", "available", "hasIdentity", "contactCardCount"],
+          "required": ["path", "available", "readable", "permissionRequired", "hasIdentity", "contactCardCount"],
           "properties": {
             "path": { "type": "string" },
             "available": { "type": "boolean" },
+            "readable": { "type": "boolean" },
+            "permissionRequired": { "type": "boolean" },
             "hasIdentity": { "type": "boolean" },
             "contactCardCount": { "type": "integer", "minimum": 0 }
           }

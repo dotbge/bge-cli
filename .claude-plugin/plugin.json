@@ -1,6 +1,6 @@
 {
   "name": "bge-encryption",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Encrypt, decrypt, inspect, verify, and diagnose .bge files, folders, and stdin streams locally with the bge CLI in the open BGE v3 format (public keys only — zero private keys needed to encrypt).",
   "homepage": "https://dotbge.app/agents",
   "repository": "https://github.com/dotbge/bge-cli",

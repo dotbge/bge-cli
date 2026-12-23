@@ -2,6 +2,15 @@
 
 All notable changes to the `bge` CLI are documented here.
 
+## [0.2.1] — 2026-12-22
+
+### Added (Seamless macOS DotBGE.app ↔ CLI Cooperation)
+- **`bge app connect [--dry-run] [--json]` & `bge app status [--json]`** — pairs the CLI with `DotBGE.app` (`bge://cli-setup` → **Settings → CLI**) so `DotBGE.app` automatically mirrors **public keys only** (your active identity and contact `.bgekey` cards) into `~/.bge` via a macOS Security-Scoped Bookmark. Works on macOS 15+ without Full Disk Access and without exposing private keys.
+- **`bge open <file.bge|.bgekey> [--dry-run] [--json]`** — hands off `.bge` / `.enc` files directly to `DotBGE.app` (`com.dotbge.app`) for RAM-only preview behind Touch ID, or opens `.bgekey` cards for one-click contact import.
+- **macOS 15+ TCC-aware diagnostics in `bge doctor --json`:** adds `appBridge` status (`~/.bge/app-bridge.json`) and probes actual `opendir()` / `open()` readability on the macOS App Group container (`readable`, `permissionRequired`), recommending `bge app connect` instead of `import-from-app` when macOS TCC blocks direct terminal reads.
+- **Actionable TCC guidance in `import-from-app`:** when `bge identity import-from-app` or `bge contact import-from-app` hits `EPERM` / `EACCES` on macOS 15+, explains the TCC boundary and points to `bge app connect` or `.bgekey` card import.
+- **Release packaging fix (`Scripts/release_cli.sh`):** resolves Swift 6 universal binary output via `--show-bin-path` and strips AppleDouble (`._*`) extended attributes from `.zip`/`.pkg` archives.
+
 ## [0.2.0] — 2026-12-22
 
 ### Added (AI Agent & Automation Ready)

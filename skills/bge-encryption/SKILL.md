@@ -100,13 +100,14 @@ Run `bge inspect <file> --json` first (no key needed).
 
 `enc` and `dec` are aliases for `encrypt` and `decrypt`. Every command accepts `-h` and `--json`.
 
-### Address book (public keys only — handles "encrypt … for `<name>`")
+### Address book & macOS App Bridge (public keys only — handles "encrypt … for `<name>`")
 
 ```bash
 bge contact ls --json                # discover saved contacts → [{name, keyId, source}]
 bge identity ls --json               # discover own identities → [{name, keyId, active}]
-bge contact import-from-app --json   # macOS: import public contacts from DotBGE.app
-bge identity import-from-app --json  # macOS: import active public identity from DotBGE.app
+bge app status --json                # v0.2.1+: check DotBGE.app automatic public-key sync bridge
+bge app connect                      # macOS (v0.2.1+): open DotBGE.app → Settings → CLI to auto-sync ~/.bge
+bge open report.pdf.bge              # macOS (v0.2.1+): RAM-only preview in DotBGE.app (Touch ID)
 bge doctor --json                    # inspect store health, duplicate names, app bridge & skills
 ```
 
@@ -117,7 +118,10 @@ bge doctor --json                    # inspect store health, duplicate names, ap
    - Confirm `result.keyId` matches `<keyId>` (case-insensitively) and `result.verified == true` (`verifiedLevel: "structure"`).
    - For a standalone check on an existing file, run `bge verify X.bge --expect-recipient-id <keyId> --json`.
    - To explicitly pass a local key file in the working directory, use a path form like `-r ./Alice` or `-r alice.pub.pem` (ambiguous bare names fail fast with exit `64` / `ambiguous_recipient`).
-3. If missing on macOS → try `bge contact import-from-app --json` or ask the user for `<name>`'s `.bgekey` card or `.pub.pem`, run `bge contact add <card> -n <name> --json`, then encrypt using the returned `keyId`. **Never invent or guess a key.**
+3. If missing on macOS:
+   - Check `bge doctor --json` (`appBridge.connected` and `appGroup.permissionRequired`).
+   - If `DotBGE.app` is installed and not connected yet, tell the user to run `bge app connect` once (which opens DotBGE.app → **Settings → CLI** so the app automatically mirrors public identities and contacts into `~/.bge` with zero Full Disk Access and zero private keys).
+   - Note: `bge contact import-from-app` / `bge identity import-from-app` directly read the sandboxed App Group container, which macOS 15+ TCC App Data Protection blocks unless the terminal has Full Disk Access. Prefer `bge app connect`, or ask the user to export a `.bgekey` card from DotBGE (macOS/iPhone/iPad/Android) and run `bge contact add <card>.bgekey --json` / `bge identity add <card>.bgekey --json`, then encrypt using the returned `keyId`. **Never invent or guess a key.**
 
 Manage contacts and own identities (public keys only — no private keys stored):
 ```bash
@@ -179,9 +183,9 @@ bge decrypt - --password-env BGE_PW < report.pdf.bge             # stdin ciphert
 ```
 The address book never stores private keys. If the user asks to decrypt an RSA
 `.bge` file and you do not have the private key file path, do **not** ask them
-to paste private key contents into chat — tell them to open the `.bge` file in
-the DotBGE app on the device holding their private key (RAM-only preview behind
-Touch ID/Face ID/StrongBox) or supply the local `-k <path>` path.
+to paste private key contents into chat — on macOS suggest `bge open <file.bge>`
+to hand the file to DotBGE.app for RAM-only preview behind Touch ID (or ask the
+user to open it in DotBGE on their iPhone/iPad/Android, or supply a local `-k <path>`).
 
 ### Generate keys & cards — `keygen`, `card`
 ```bash

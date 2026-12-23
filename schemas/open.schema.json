@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotbge.app/schemas/bge/v1/open.schema.json",
+  "title": "bge open --json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "ok", "command", "result"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "ok": { "const": true },
+    "command": { "const": "open" },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "fileType", "bundleIdentifier", "launched", "dryRun"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "fileType": { "enum": ["bge", "bgekey"] },
+        "bundleIdentifier": { "const": "com.dotbge.app" },
+        "launched": { "type": "boolean" },
+        "dryRun": { "type": "boolean" }
+      }
+    }
+  }
+}
