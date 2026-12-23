@@ -1,0 +1,43 @@
+{
+  "name": "bge-encryption",
+  "version": "0.2.1",
+  "description": "Encrypt, decrypt, inspect, verify, and diagnose .bge files, folders, and stdin streams locally with the bge CLI in the open BGE v3 format (RSA-4096-OAEP + AES-256-GCM; public keys only — zero private keys needed to encrypt).",
+  "author": {
+    "name": "DotBGE",
+    "url": "https://dotbge.app"
+  },
+  "homepage": "https://dotbge.app/agents",
+  "repository": "https://github.com/dotbge/bge-cli",
+  "license": "MIT",
+  "keywords": [
+    "bge",
+    "dotbge",
+    "encryption",
+    "file-encryption",
+    "security",
+    "privacy",
+    "aes-256-gcm",
+    "rsa-4096",
+    "cli"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "DotBGE File Encryption",
+    "shortDescription": "Local-first file & folder encryption (BGE v3)",
+    "longDescription": "Encrypt, decrypt, inspect, verify, and diagnose .bge files, folders, and stdin streams locally with the free bge CLI (RSA-4096-OAEP + AES-256-GCM). Lock files for teammates or your own Mac, iPhone, iPad, Android, or Linux devices using public .bgekey identity cards only — private keys never touch the agent.",
+    "developerName": "DotBGE",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://dotbge.app/agents",
+    "privacyPolicyURL": "https://dotbge.app/privacy",
+    "supportURL": "https://dotbge.app/support",
+    "defaultPrompt": [
+      "Encrypt report.pdf for Alice and verify the output",
+      "Bundle this folder into one .bge archive to hide internal filenames",
+      "Verify the recipient Key ID of release.bge"
+    ]
+  }
+}

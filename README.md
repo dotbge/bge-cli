@@ -27,7 +27,7 @@ shasum -a 256 -c SHA256SUMS --ignore-missing
 
 ### 2. Install the AI Agent Skill (`bge-encryption`)
 
-Works out of the box with **Claude Code**, **OpenAI Codex**, **Cursor**, **Windsurf**, **Gemini CLI**, **GitHub Copilot**, and any shell-capable agent — no `git clone` needed:
+Works out of the box with **Claude Code**, **OpenAI Codex**, **Cursor**, **Windsurf**, **Gemini CLI**, **OpenClaw**, **GitHub Copilot**, and any shell-capable agent — no `git clone` needed:
 
 ```bash
 # Option 1 — Open Agent Skills (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, Copilot):
@@ -36,20 +36,41 @@ npx skills add dotbge/bge-cli
 # Option 2 — Built-in offline installer (bge 0.2+; writes ~/.claude/skills & ~/.agents/skills):
 bge skill install
 
-# Option 3 — Claude Code native plugin marketplace:
+# Option 3 — OpenAI Codex native plugin marketplace:
+codex plugin marketplace add dotbge/bge-cli
+codex plugin add bge-encryption@dotbge-bge-cli
+
+# Option 4 — Claude Code native plugin marketplace:
 claude plugin marketplace add dotbge/bge-cli
 claude plugin install bge-encryption@dotbge-bge-cli
 
-# Option 4 — Gemini CLI native extension:
+# Option 5 — Gemini CLI native extension:
 gemini extensions install https://github.com/dotbge/bge-cli
 
-# Option 5 — Direct curl (zero Node.js):
+# Option 6 — ClawHub (OpenClaw):
+clawhub install bge-encryption
+
+# Option 7 — Direct curl (zero Node.js):
 mkdir -p ~/.claude/skills/bge-encryption && \
   curl -fsSL https://dotbge.app/skill.md -o ~/.claude/skills/bge-encryption/SKILL.md
 ```
 
 Then ask your agent in plain language:
 > *"Encrypt `report.pdf` for Alice and verify the output."*
+
+### 3. GitHub Actions CI/CD (Zero Private Keys in CI)
+
+Seal and verify CI build artifacts using a committed public `.bgekey` card with our official [**DotBGE File Encryption**](https://github.com/marketplace/actions/dotbge-file-encryption) GitHub Action ([`dotbge/bge-encrypt-action`](https://github.com/dotbge/bge-encrypt-action)):
+
+```yaml
+- uses: dotbge/bge-encrypt-action@v1
+  with:
+    input: dist/
+    archive: 'true'
+    output: release-artifact.bge
+    recipient-key: .github/keys/release-owner.bgekey
+    recipient-id: A1B2C3D4E5F6A7B8
+```
 
 ---
 
@@ -72,21 +93,21 @@ bge encrypt report.pdf --recipient-id A1B2C3D4E5F6A7B8 --verify --json
 # 5. Open an encrypted .bge file in DotBGE.app for RAM-only preview behind Touch ID (macOS)
 bge open report.pdf.bge
 
-# 5. Bundle a folder into one encrypted archive (hides internal filenames) with dry-run preview
+# 6. Bundle a folder into one encrypted archive (hides internal filenames) with dry-run preview
 bge encrypt project/ -a --recipient-id A1B2C3D4E5F6A7B8 --dry-run --json
 bge encrypt project/ -a --recipient-id A1B2C3D4E5F6A7B8 -o project.zip.bge --verify --json
 
-# 6. Encrypt plaintext from stdin in memory (≤ 64 MiB, zero plaintext temp file)
+# 7. Encrypt plaintext from stdin in memory (≤ 64 MiB, zero plaintext temp file)
 printf %s "$SECRET_NOTE" | bge encrypt - --recipient-id A1B2C3D4E5F6A7B8 --filename note.txt -o note.txt.bge --verify --json
 
-# 7. Non-interactive password mode (never bare -p, never secret literals in argv)
+# 8. Non-interactive password mode (never bare -p, never secret literals in argv)
 bge encrypt notes.txt --password-env BGE_PASSPHRASE --verify --json
 
-# 8. Keyless verify or full in-memory AEAD verify (zero plaintext written)
+# 9. Keyless verify or full in-memory AEAD verify (zero plaintext written)
 bge verify report.pdf.bge --expect-recipient-id A1B2C3D4E5F6A7B8 --json
 bge verify report.pdf.bge -k alice.pem --json
 
-# 9. Decrypt, restore sanitized metadata filename, or safely extract an archive in RAM (≤ 200 MiB)
+# 10. Decrypt, restore sanitized metadata filename, or safely extract an archive in RAM (≤ 200 MiB)
 bge decrypt opaque.bge -k alice.pem --use-metadata-name --json
 bge decrypt project.zip.bge -k alice.pem -x --dry-run --json
 bge decrypt project.zip.bge -k alice.pem -x --json
@@ -103,7 +124,8 @@ We keep the boundary explicit so security reviewers and developers know exactly 
 | Component | License & Status | Where |
 |---|---|---|
 | **`.bge` v3 Binary Format Spec & Conformance Vectors** | **Open (CC BY 4.0)** — anyone can independently verify or re-implement `.bge` | [`dotbge/bge-format`](https://github.com/dotbge/bge-format) · [dotbge.com](https://dotbge.com) |
-| **Agent Skill, Claude Plugin Manifests, JSON Schemas, Examples & Docs** | **Open (MIT)** — freely auditable and reusable | This repository (`skills/`, `.claude-plugin/`, `schemas/`, `examples/`, `docs/`) |
+| **Agent Skill, Codex/Claude/Gemini Manifests, JSON Schemas, Examples & Docs** | **Open (MIT)** — freely auditable and reusable | This repository (`skills/`, `.codex-plugin/`, `.agents/`, `.claude-plugin/`, `gemini-extension.json`, `schemas/`, `examples/`, `docs/`) · [ClawHub](https://clawhub.ai/dotbge/bge-encryption) |
+| **GitHub Actions CI Wrapper** | **Open (MIT)** — downloads & SHA-256 verifies official `bge` binaries | [`dotbge/bge-encrypt-action`](https://github.com/dotbge/bge-encrypt-action) · [GitHub Marketplace](https://github.com/marketplace/actions/dotbge-file-encryption) |
 | **`bge` CLI Prebuilt Binaries (macOS & Linux)** | **Free Closed-Source (Proprietary Freeware)** — free for personal & commercial use; signed & Apple-notarized on macOS + `SHA256SUMS` on GitHub Releases | [GitHub Releases](https://github.com/dotbge/bge-cli/releases) · [`dotbge/homebrew-tap`](https://github.com/dotbge/homebrew-tap) |
 | **DotBGE Native Apps (macOS, iPhone, iPad, Android)** | **Closed-Source Native Apps** — Keychain/StrongBox keys, RAM-only previews, Finder Quick Actions, biometric Vault | [dotbge.app](https://dotbge.app) |
 

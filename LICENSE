@@ -48,10 +48,11 @@ PART 2 — OPEN DISTRIBUTION MATERIALS (MIT LICENSE)
 ===============================================================================
 
 The text-based integration, documentation, and schema files in this repository
-— specifically files under `skills/`, `.claude-plugin/`, `schemas/`, `examples/`,
-`docs/`, `README.md`, `SECURITY.md`, and `CHANGELOG.md` — are licensed under
-the MIT License so AI agent platforms, registries, and developers may freely
-inspect, copy, embed, and adapt them:
+— specifically files under `skills/`, `.claude-plugin/`, `.codex-plugin/`,
+`.agents/`, `gemini-extension.json`, `schemas/`, `examples/`, `docs/`,
+`README.md`, `SECURITY.md`, and `CHANGELOG.md` — are licensed under the MIT
+License so AI agent platforms, registries, and developers may freely inspect,
+copy, embed, and adapt them:
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of these open distribution materials and associated documentation files (the
